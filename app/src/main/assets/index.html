@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#dce4ef">
+<title>烫手山芋</title>
+<style>
+:root{
+  --ink:#273448;--muted:#65748a;--card:rgba(255,255,255,.72);
+  --blue:#dce4ef;--pink:#f8dce5;--red:#ef3741;
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{
+  font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--ink);background:var(--blue);
+  overscroll-behavior:none;touch-action:none;
+  -webkit-tap-highlight-color:transparent;
+}
+button{font:inherit}
+.app{
+  position:relative;width:100%;height:100vh;height:100dvh;min-height:0;
+  display:flex;flex-direction:column;overflow:hidden;
+  padding:env(safe-area-inset-top) 18px env(safe-area-inset-bottom);
+}
+header{flex:0 0 auto;text-align:center;padding:16px 0 8px}
+.sub{font-size:11px;letter-spacing:2px;color:var(--muted)}
+h1{font-size:clamp(29px,8vw,40px);letter-spacing:5px;margin:5px 0 2px;font-weight:850}
+.status{display:flex;justify-content:center;gap:9px;margin:10px auto 0}
+.pill{background:#ffffff85;border:1px solid #ffffffc7;border-radius:99px;padding:7px 13px;font-size:12px;color:#59677b}
+.arena{
+  position:relative;flex:1 1 auto;min-height:0;width:100%;
+  display:grid;grid-template-rows:auto minmax(90px,1fr) auto;
+  align-items:stretch;gap:10px;padding:8px 0;
+  touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;
+}
+.player{
+  position:relative;z-index:1;width:min(100%,430px);margin:0 auto;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 17px;border-radius:19px;background:var(--card);
+  border:1px solid #ffffffd9;box-shadow:0 8px 24px #52647a12;
+  min-height:66px;pointer-events:none;
+}
+.player .name{font-size:14px;font-weight:800}
+.player .count{font-size:12px;color:var(--muted)}
+.player strong{font-size:22px;margin-left:7px;font-variant-numeric:tabular-nums}
+.center{
+  position:absolute;inset:0;z-index:4;min-height:0;
+  pointer-events:none;overflow:visible;
+}
+.potato-wrap{
+  position:fixed;left:50%;top:18dvh;z-index:8;
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  transform:translate(-50%,-50%);
+  transition:top .42s cubic-bezier(.2,.75,.25,1);
+  pointer-events:none;
+}
+.hot-core{
+  display:flex;flex-direction:column;align-items:center;gap:7px;
+  transform:rotate(0deg);transition:transform .58s cubic-bezier(.2,.75,.25,1);
+  will-change:transform;
+}
+.hot-core.flipped{transform:rotate(180deg)}
+.potato{
+  font-size:clamp(70px,19vw,104px);line-height:1.08;
+  filter:drop-shadow(0 10px 9px #67422b28);
+  animation:bob 1.4s ease-in-out infinite;
+}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-12deg)}50%{transform:translateY(-7px) rotate(-7deg)}}
+.timer{
+  font-size:clamp(48px,13vw,70px);font-weight:900;line-height:1;
+  font-variant-numeric:tabular-nums;text-shadow:0 4px 0 #ffffff70;
+}
+.hint{font-size:12px;color:var(--muted);text-align:center;line-height:1.5;max-width:270px}
+.blast-layer{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:visible}
+.blast{position:absolute;left:50%;top:50%;width:0;height:0;opacity:1}
+.blast-core{
+  position:absolute;left:0;top:0;width:44px;height:44px;border-radius:50%;
+  opacity:0;transform:translate(-50%,-50%) scale(.1);
+  background:radial-gradient(circle,#fff 0 9%,#fff8cf 18%,#ffd06b 34%,#ff824d 55%,#f33e4d 73%,transparent 75%);
+  filter:drop-shadow(0 0 18px #ff754f);
+}
+.blast.fire .blast-core{animation:coreBurst .82s cubic-bezier(.12,.7,.25,1) forwards}
+@keyframes coreBurst{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.1)}
+  14%{opacity:1}
+  55%{opacity:1;transform:translate(-50%,-50%) scale(7)}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(12)}
+}
+.shard{
+  position:absolute;left:0;top:0;width:var(--size,8px);height:var(--size,8px);
+  border-radius:2px;background:var(--shard-color,#ffad55);opacity:0;
+  box-shadow:0 0 8px #ffbd65a0;
+}
+.blast.fire .shard{animation:shardFly .88s cubic-bezier(.12,.72,.2,1) forwards}
+@keyframes shardFly{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.25) rotate(0)}
+  12%{opacity:1}
+  100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--rot)) scale(.12)}
+}
+.action{flex:0 0 auto;width:100%;display:flex;flex-direction:column;align-items:center;gap:9px;padding:8px 0 14px}
+.records{width:min(100%,430px);display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.record{padding:9px 12px;border-radius:15px;background:#ffffff80;border:1px solid #ffffffb8}
+.record small{display:block;color:var(--muted);font-size:10px}
+.record b{display:block;font-size:17px;margin-top:2px;font-variant-numeric:tabular-nums}
+.buttons{display:flex;justify-content:center;gap:10px;width:100%}
+button{
+  border:0;border-radius:16px;padding:12px 22px;font-size:14px;font-weight:800;
+  letter-spacing:1px;background:#29384e;color:white;box-shadow:0 7px 16px #29384e20;
+  min-width:150px;cursor:pointer;
+}
+button:active{transform:scale(.97)}
+.secondary{background:#ffffffa8;color:#334258;box-shadow:none;border:1px solid #ffffffc9;font-size:12px;padding:10px 16px;min-width:112px}
+.running .action{opacity:0;pointer-events:none}
+.overlay{
+  position:fixed;inset:0;background:#1e2b3c66;backdrop-filter:blur(9px);
+  display:none;align-items:center;justify-content:center;padding:22px;
+  z-index:20;
+}
+.overlay.show{display:flex}
+.modal{
+  width:min(100%,360px);max-height:calc(100dvh - 44px);overflow:auto;
+  background:#f9fbff;border-radius:25px;padding:23px 20px;text-align:center;
+  box-shadow:0 20px 60px #1e2b3c35;
+}
+.modal .boom{font-size:52px}
+.modal h2{font-size:24px;margin:7px 0}
+.modal p{font-size:13px;color:#66758a;line-height:1.7}
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:15px 0}
+.summary div{background:#edf1f7;border-radius:13px;padding:10px}
+.summary small{display:block;color:#77849a;font-size:10px}
+.summary b{font-size:19px}
+@media(max-height:700px){
+  header{padding-top:9px}
+  .status{margin-top:7px}
+  .arena{gap:6px;padding:5px 0}
+  .player{min-height:56px;padding:9px 14px}
+  .action{gap:7px;padding-bottom:8px}
+  .record{padding:7px 10px}
+  button{padding:10px 18px}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header>
+    <div class="sub">PASS IT BEFORE IT'S TOO LATE</div>
+    <h1>烫手山芋</h1>
+    <div class="sub">1.7秒传递 · 别让它爆炸</div>
+    <div class="status">
+      <span class="pill" id="round">第 1 轮</span>
+      <span class="pill" id="state">等待开始</span>
+    </div>
+  </header>
+
+  <main class="arena" id="arena">
+    <div class="player" id="topPlayer">
+      <div><div class="name">蓝灰方 · 上方</div><div class="count">接到山芋后向上滑</div></div>
+      <strong id="topCount">0</strong>
+    </div>
+
+    <div class="center">
+      <div class="potato-wrap" id="potatoWrap">
+        <div class="hot-core" id="hotCore">
+          <div class="potato" id="potato">🥔</div>
+          <div class="timer" id="timer">1.7</div>
+        </div>
+        <div class="hint" id="hint">点击开始，第一位玩家向下滑动传给浅粉方</div>
+      </div>
+    </div>
+
+    <div class="player" id="bottomPlayer">
+      <div><div class="name">浅粉方 · 下方</div><div class="count">接到山芋后向下滑</div></div>
+      <strong id="bottomCount">0</strong>
+    </div>
+    <div class="blast-layer" id="blastLayer" aria-hidden="true">
+      <div class="blast" id="blast"><div class="blast-core"></div><div id="blastShards"></div></div>
+    </div>
+  </main>
+
+  <section class="action" id="action">
+    <div class="records">
+      <div class="record"><small>累计成功传递</small><b id="totalCount">0 次</b></div>
+      <div class="record"><small>平均持有时间</small><b id="avgTime">—</b></div>
+    </div>
+    <div class="buttons">
+      <button id="startBtn">开始游戏</button>
+      <button class="secondary" id="resetBtn">重置记录</button>
+    </div>
+  </section>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="boom">💥🥔</div>
+    <h2>山芋爆炸了！</h2>
+    <p id="resultText">这一次没能及时传出去。</p>
+    <div class="summary">
+      <div><small>蓝灰方传递</small><b id="finalTop">0 次</b></div>
+      <div><small>浅粉方传递</small><b id="finalBottom">0 次</b></div>
+      <div><small>成功传递总数</small><b id="finalTotal">0 次</b></div>
+      <div><small>平均传递间隔</small><b id="finalAvg">—</b></div>
+    </div>
+    <button id="againBtn">再来一局</button>
+  </div>
+</div>
+
+<script>
+(()=>{
+  const $=id=>document.getElementById(id);
+  const HOLD_MS=1700;
+  let active=false,side='top',deadline=0,raf=0,round=1;
+  let top=0,bottom=0,total=0,times=[],holdStart=0,blastTimer=0;
+  const body=document.body;
+  const baseColors={top:[220,228,239],bottom:[248,220,229]};
+  const dangerColor=[239,55,65];
+
+  function updateDangerColor(left){
+    const progress=Math.max(0,Math.min(1,1-left/HOLD_MS));
+    const eased=progress*progress*(3-2*progress);
+    const base=baseColors[side];
+    const rgb=base.map((v,i)=>Math.round(v+(dangerColor[i]-v)*eased));
+    body.style.backgroundColor=`rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+  }
+
+  function paint(){
+    $('state').textContent=active
+      ?(side==='top'?'蓝灰方持有 · 向下传':'浅粉方持有 · 向上传')
+      :'等待开始';
+    $('topCount').textContent=top;
+    $('bottomCount').textContent=bottom;
+    $('totalCount').textContent=total+' 次';
+    $('avgTime').textContent=times.length
+      ?(times.reduce((a,b)=>a+b,0)/times.length/1000).toFixed(2)+' 秒':'—';
+    $('round').textContent='第 '+round+' 轮';
+  }
+
+  function showSide(){
+    // 蓝灰方持有时山芋位于屏幕上部；首次向下传递后移动到屏幕下部。
+    // 后续双方交替在上下两个位置接收山芋。
+    $('potatoWrap').style.top=side==='top'?'18dvh':'78dvh';
+    $('hint').textContent=side==='top'
+      ?'蓝灰方：向下滑动，把山芋传给浅粉方'
+      :'浅粉方：向上滑动，把山芋传给蓝灰方';
+  }
+
+  function tick(){
+    if(!active)return;
+    const left=Math.max(0,deadline-performance.now());
+    $('timer').textContent=(left/1000).toFixed(1);
+    updateDangerColor(left);
+    if(left<=0){explode();return;}
+    raf=requestAnimationFrame(tick);
+  }
+
+  function clearBlast(){
+    clearTimeout(blastTimer);
+    $('blast').classList.remove('fire');
+    $('blastShards').innerHTML='';
+  }
+
+  function begin(){
+    clearBlast();
+    $('overlay').classList.remove('show');
+    active=true;side='bottom';round=1;top=0;bottom=0;total=0;times=[];
+    $('hotCore').classList.remove('flipped');
+    body.style.backgroundColor='';
+    $('app').classList.add('running');
+    $('startBtn').textContent='游戏进行中';
+    startHold();
+  }
+
+  function startHold(){
+    holdStart=performance.now();
+    deadline=holdStart+HOLD_MS;
+    paint();showSide();
+    cancelAnimationFrame(raf);
+    tick();
+  }
+
+  function pass(direction){
+    if(!active)return;
+    const expected=side==='top'?'down':'up';
+    if(direction!==expected)return;
+    const now=performance.now();
+    if(now>=deadline){explode();return;}
+    times.push(now-holdStart);
+    total++;
+    if(side==='top')top++;else bottom++;
+    side=side==='top'?'bottom':'top';
+    round++;
+    $('hotCore').classList.toggle('flipped');
+    paint();showSide();startHold();
+  }
+
+  function explode(){
+    if(!active)return;
+    active=false;
+    cancelAnimationFrame(raf);
+    $('app').classList.remove('running');
+    $('timer').textContent='0.0';
+    updateDangerColor(0);
+    $('state').textContent='已爆炸';
+    $('resultText').textContent=(side==='top'?'蓝灰方':'浅粉方')+'没有在 1.7 秒内完成传递。';
+    $('finalTop').textContent=top+' 次';
+    $('finalBottom').textContent=bottom+' 次';
+    $('finalTotal').textContent=total+' 次';
+    $('finalAvg').textContent=times.length
+      ?(times.reduce((a,b)=>a+b,0)/times.length/1000).toFixed(2)+' 秒':'—';
+    $('startBtn').textContent='开始游戏';
+
+    const blast=$('blast');
+    const layer=$('blastShards');
+    layer.innerHTML='';
+    const colors=['#fff2b0','#ffd166','#ff9b54','#ff5b4d','#f04452'];
+    for(let i=0;i<28;i++){
+      const shard=document.createElement('i');
+      const angle=(Math.PI*2*i/28)+(Math.random()-.5)*.16;
+      const distance=75+Math.random()*145;
+      shard.className='shard';
+      shard.style.setProperty('--dx',(Math.cos(angle)*distance).toFixed(1)+'px');
+      shard.style.setProperty('--dy',(Math.sin(angle)*distance).toFixed(1)+'px');
+      shard.style.setProperty('--rot',(Math.random()*720-360).toFixed(0)+'deg');
+      shard.style.setProperty('--size',(5+Math.random()*8).toFixed(1)+'px');
+      shard.style.setProperty('--shard-color',colors[i%colors.length]);
+      layer.appendChild(shard);
+    }
+    blast.classList.remove('fire');
+    void blast.offsetWidth;
+    blast.classList.add('fire');
+    clearTimeout(blastTimer);
+    blastTimer=setTimeout(()=>$('overlay').classList.add('show'),900);
+    paint();
+  }
+
+  // Android 原生触摸事件：只识别明显的纵向滑动，不依赖 Pointer Capture。
+  const gestureArea=$('app');
+  let startX=0,startY=0,touchId=null;
+  // 起点可以在整个游戏屏幕内，不再局限于中间的 arena 区域。
+  gestureArea.addEventListener('touchstart',e=>{
+    if(!active||e.changedTouches.length===0)return;
+    const t=e.changedTouches[0];
+    touchId=t.identifier;startX=t.clientX;startY=t.clientY;
+    e.preventDefault();
+  },{passive:false});
+
+  document.addEventListener('touchmove',e=>{
+    if(touchId===null)return;
+    e.preventDefault();
+  },{passive:false});
+
+  document.addEventListener('touchend',e=>{
+    if(touchId===null)return;
+    let t=null;
+    for(const item of e.changedTouches){
+      if(item.identifier===touchId){t=item;break;}
+    }
+    if(!t){touchId=null;return;}
+    const dx=t.clientX-startX,dy=t.clientY-startY;
+    touchId=null;
+    // 只需明显的纵向位移即可传递，且滑动可跨越整个屏幕。
+    if(active&&Math.abs(dy)>16&&Math.abs(dy)>Math.abs(dx)*0.65){
+      pass(dy>0?'down':'up');
+    }
+    e.preventDefault();
+  },{passive:false});
+
+  document.addEventListener('touchcancel',()=>{touchId=null;},{passive:false});
+
+  // 电脑鼠标调试支持
+  let mouseDown=false,mouseX=0,mouseY=0;
+  gestureArea.addEventListener('mousedown',e=>{if(!active)return;mouseDown=true;mouseX=e.clientX;mouseY=e.clientY;});
+  window.addEventListener('mouseup',e=>{
+    if(!mouseDown)return;
+    mouseDown=false;
+    const dx=e.clientX-mouseX,dy=e.clientY-mouseY;
+    if(active&&Math.abs(dy)>18&&Math.abs(dy)>Math.abs(dx)*0.85)pass(dy>0?'down':'up');
+  });
+
+  $('startBtn').addEventListener('click',()=>{if(!active)begin();});
+  $('againBtn').addEventListener('click',begin);
+  $('resetBtn').addEventListener('click',()=>{
+    if(active)return;
+    clearBlast();top=0;bottom=0;total=0;times=[];round=1;side='top';
+    $('timer').textContent='1.7';
+    $('hint').textContent='点击开始，山芋将出现在屏幕下方；向上滑动传给蓝灰方';
+    $('potatoWrap').style.top='78dvh';
+    $('hotCore').classList.remove('flipped');
+    $('app').classList.remove('running');
+    body.style.backgroundColor='';
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>
